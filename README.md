@@ -1,6 +1,6 @@
 # Unser Plan
 
-Ein Wochenkalender für iPhone (iOS 17+) und Mac (macOS 14+). Jede Person hat eine eigene Spalte. Die sieben Zeilen beginnen montags und folgen der lokalen Zeitzone. Auf dem iPhone horizontal zu weiteren Personen und vertikal zu weiteren Tagen wischen. Auf dem Mac mit dem Trackpad in beide Richtungen scrollen.
+Ein Wochenkalender für iPhone (iOS 17+) und Mac (macOS 14+). Jede Person hat eine eigene Spalte. Die sieben Tageszeilen beginnen montags und folgen der lokalen Zeitzone. Das Datum steht einmal links und bleibt beim horizontalen Scrollen sichtbar. Auf dem iPhone horizontal zu weiteren Personen und vertikal zu weiteren Tagen wischen. Auf dem Mac mit dem Trackpad in beide Richtungen scrollen.
 
 ## Lokal starten
 
@@ -27,7 +27,7 @@ xcodebuild -project Familienwoche.xcodeproj -scheme Familienwoche -destination '
 xcodebuild -project Familienwoche.xcodeproj -scheme Familienwoche -destination 'generic/platform=iOS Simulator' build
 ```
 
-**Manueller Durchlauf in der Demo:** App starten → Demo → Montag prüfen: Person 1 und Person 3 haben gleichzeitig verschiedene Termine. Person 2 hat einen zweitägigen Ausflug. Unter Spalten sechs, dann acht Personen anlegen, umbenennen und umsortieren, gemeinsam einblenden und wieder ausblenden. Über die Wochenpfeile und Heute navigieren. Im Hochformat zur letzten Spalte wischen und anschließend im Querformat prüfen. Demo beenden. Die privaten Spaltenzuordnungen müssen wieder erscheinen.
+**Manueller Durchlauf in der Demo:** App starten → Demo → Montag prüfen: Person 1 und Person 3 haben gleichzeitig verschiedene Termine. Person 2 hat einen zweitägigen Ausflug. Die Nachtfahrt von Person 4 steht am Donnerstag bis 24:00 Uhr und am Freitag als Fortsetzung. Unter Spalten sechs, dann acht Personen anlegen, umbenennen und umsortieren, gemeinsam einblenden und wieder ausblenden. Über die Wochenpfeile und Heute navigieren. Im Hochformat zur letzten Spalte wischen und anschließend im Querformat prüfen. Demo beenden. Die privaten Spaltenzuordnungen müssen wieder erscheinen.
 
 **EventKit-Integration:** Auf einem separaten Testgerät oder Simulator ausschließlich mit erfundenen Testkalendern prüfen: Ablehnen, in Einstellungen freigeben, leere Kalender, doppelte Kalendernamen, Terminänderungen in Apple Kalender, Serienausnahme, Abo-Aktualisierung und Widerruf. Linux kann Apple-Frameworks und Systemdialoge nicht ausführen.
 

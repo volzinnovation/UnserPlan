@@ -27,6 +27,10 @@ struct SourceCalendar: Identifiable {
                 let start = week.calendar.date(bySettingHour: 10, minute: 0, second: 0, of: day.start)!
                 return Entry(calendarID: source.id, title: ["Probestunde", "Ausflug", "Werkstatt", "Leserunde", "Musik", "Spielenachmittag"][index], start: index == 1 ? day.start : start, end: index == 1 ? week.days[2].end : start.addingTimeInterval(3600), allDay: index == 1)
             }
+            if let start = week.calendar.date(bySettingHour: 22, minute: 0, second: 0, of: week.days[3].start),
+               let end = week.calendar.date(bySettingHour: 2, minute: 0, second: 0, of: week.days[4].start) {
+                entries.append(Entry(calendarID: "demo-4", title: "Nachtfahrt", start: start, end: end, allDay: false))
+            }
             return
         }
         access = EKEventStore.authorizationStatus(for: .event)

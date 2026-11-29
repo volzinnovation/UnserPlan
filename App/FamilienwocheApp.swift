@@ -26,8 +26,12 @@ struct PlannerScreen: View {
     @StateObject private var feed = CalendarFeed()
     @Environment(\.scenePhase) private var phase
     @Environment(\.timeZone) private var zone
+    @Environment(\.locale) private var locale
     private var layout: Layout { demo ? sample : live }
     private var week: Week { Week(anchor, zone: zone) }
+    private var dateFormat: Date.FormatStyle {
+        Date.FormatStyle(locale: locale, calendar: week.calendar, timeZone: zone)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -39,7 +43,9 @@ struct PlannerScreen: View {
             }
             HStack {
                 Button { anchor = week.shifted(-1) } label: { Image(systemName: "chevron.left").accessibilityLabel("Vorherige Woche") }
-                Text(week.start.formatted(.dateTime.day().month()) + " – " + week.days[6].start.formatted(.dateTime.day().month().year())).font(.headline)
+                Text(week.start.formatted(dateFormat.day().month()) + " – " +
+                     week.days[6].start.formatted(dateFormat.day().month().year()))
+                    .font(.headline)
                 Button { anchor = week.shifted(1) } label: { Image(systemName: "chevron.right").accessibilityLabel("Nächste Woche") }
                 Spacer()
                 Button("Heute") { anchor = .now }
@@ -65,7 +71,10 @@ struct PlannerScreen: View {
                         Button("Kalender den Spalten zuordnen") { settings = true }
                     } else if feed.entries.isEmpty { Text("Keine Termine in dieser Woche.").foregroundStyle(.secondary) }
                 }
-                board
+                PlannerBoard(
+                    week: week, columns: layout.columns,
+                    board: WeekBoard(feed.entries), dateFormat: dateFormat
+                )
             }
             Spacer(minLength: 0)
         }
@@ -83,48 +92,139 @@ struct PlannerScreen: View {
 
     private func refresh() { feed.refresh(week: week, columns: layout.columns, demo: demo) }
 
-    private var board: some View {
-        GeometryReader { geometry in
-            let columns = layout.columns
-            let width = max(142, (geometry.size.width - 6 * CGFloat(columns.count - 1)) / CGFloat(columns.count))
-            let board = WeekBoard(feed.entries)
+}
+
+private struct PlannerBoard: View {
+    let week: Week
+    let columns: [Person]
+    let board: WeekBoard
+    let dateFormat: Date.FormatStyle
+
+    @Namespace private var scrollSpace
+    @ScaledMetric(relativeTo: .caption) private var dayWidth: CGFloat = 72
+    @ScaledMetric(relativeTo: .subheadline) private var minimumColumnWidth: CGFloat = 142
+    @ScaledMetric(relativeTo: .subheadline) private var minimumRowHeight: CGFloat = 50
+
+    var body: some View {
+        GeometryReader { viewport in
+            let count = CGFloat(columns.count)
+            let columnWidth = max(minimumColumnWidth, (viewport.size.width - dayWidth - count) / count)
+
             ScrollView([.horizontal, .vertical]) {
-                Grid(alignment: .topLeading, horizontalSpacing: 6, verticalSpacing: 5) {
-                    GridRow {
-                        ForEach(columns) { col in
-                            Text(col.name.isEmpty ? "Person" : col.name).font(.headline)
-                                .padding(8).frame(width: width, alignment: .leading).background(.tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 8))
+                Grid(alignment: .topLeading, horizontalSpacing: 1, verticalSpacing: 1) {
+                    GridRow(alignment: .top) {
+                        pinnedDateCell(tint: 0.12) {
+                            Text("Tag").font(.caption.bold())
+                        }
+                        ForEach(columns) { column in
+                            Text(column.name.isEmpty ? "Person" : column.name)
+                                .font(.headline)
+                                .lineLimit(2)
+                                .padding(10)
+                                .frame(width: columnWidth, alignment: .leading)
+                                .frame(maxHeight: .infinity, alignment: .leading)
+                                .background(.tint.opacity(0.12))
+                                .background(.background)
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier("planner-person-heading")
                         }
                     }
+
                     ForEach(week.days, id: \.start) { day in
-                        GridRow {
-                            ForEach(columns) { col in
-                                let events = board.entries(for: col, on: day)
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(day.start, format: .dateTime.weekday(.abbreviated).day().month()).font(.caption.bold()).foregroundStyle(.secondary)
-                                    if events.isEmpty { Text("—").foregroundStyle(.tertiary) }
-                                    ForEach(events) { entry in
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(timeLabel(entry, day)).font(.caption.monospacedDigit())
-                                            Text(entry.title).font(.subheadline)
-                                        }.accessibilityElement(children: .combine)
+                        GridRow(alignment: .top) {
+                            pinnedDateCell(tint: 0.05) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(day.start, format: dateFormat.weekday(.abbreviated))
+                                        .font(.caption.bold())
+                                    Text(day.start, format: dateFormat.day().month(.abbreviated))
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(Text(day.start, format: dateFormat.weekday(.wide).day().month(.wide)))
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier("planner-day-heading")
+                            }
+
+                            ForEach(columns) { column in
+                                VStack(alignment: .leading, spacing: 9) {
+                                    ForEach(board.segments(for: column, on: day)) { segment in
+                                        event(segment)
                                     }
                                 }
-                                .padding(8).frame(width: width, alignment: .leading)
-                                .frame(minHeight: 62, alignment: .topLeading)
-                                .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                                .padding(10)
+                                .frame(width: columnWidth, alignment: .leading)
+                                .frame(minHeight: minimumRowHeight, maxHeight: .infinity, alignment: .topLeading)
+                                .background(.background)
                             }
                         }
                     }
                 }
+                .background(.primary.opacity(0.09))
             }
+            .defaultScrollAnchor(.topLeading)
+            .coordinateSpace(.named(scrollSpace))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
         }
     }
 
-    private func timeLabel(_ entry: Entry, _ day: DateInterval) -> String {
-        if entry.allDay { return "Ganztägig" }
-        let start = entry.start < day.start ? "Fortsetzung" : entry.start.formatted(date: .omitted, time: .shortened)
-        let end = entry.end >= day.end ? (entry.end == day.end ? "24:00" : "weiter") : entry.end.formatted(date: .omitted, time: .shortened)
-        return "\(start) – \(end)"
+    private func pinnedDateCell<Content: View>(
+        tint: Double,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let coordinateSpace = scrollSpace
+        return content()
+            .padding(10)
+            .frame(width: dayWidth, alignment: .leading)
+            .frame(maxHeight: .infinity, alignment: .topLeading)
+            .background(.tint.opacity(tint))
+            .background(.background)
+            .overlay(alignment: .trailing) {
+                Rectangle().fill(.primary.opacity(0.09)).frame(width: 1)
+                    .accessibilityHidden(true)
+            }
+            .visualEffect { cell, geometry in
+                cell.offset(x: max(0, -geometry.frame(in: .named(coordinateSpace)).minX))
+            }
+            .zIndex(1)
+    }
+
+    private func event(_ segment: DayEntrySegment) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Group {
+                if segment.entry.allDay {
+                    Text("Ganztägig")
+                } else {
+                    Text(timeLabel(for: segment))
+                }
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+
+            Text(segment.entry.title)
+                .font(.subheadline)
+
+            if segment.continuesFromPreviousDay || segment.continuesIntoNextDay {
+                HStack(spacing: 4) {
+                    if segment.continuesFromPreviousDay {
+                        Text("Fortsetzung")
+                    }
+                    if segment.continuesIntoNextDay {
+                        Label("Weiter", systemImage: "arrow.turn.right.down")
+                    }
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func timeLabel(for segment: DayEntrySegment) -> String {
+        let format = dateFormat.hour().minute()
+        let start = segment.start.formatted(format)
+        if segment.start == segment.end { return start }
+        let end = segment.end == segment.day.end ? "24:00" : segment.end.formatted(format)
+        return "\(start)–\(end)"
     }
 }
