@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+<title>Unser Plan – drei Personen und ein Tagesdatum</title>
+<rect width="256" height="256" fill="#FFFFFF"/>
+<g fill="#00988C"><circle cx="65" cy="97" r="22"/><path d="M27 185v-19a38 38 0 0 1 76 0v19q0 12-12 12H39q-12 0-12-12z"/></g>
+<g fill="#F07842"><circle cx="191" cy="97" r="22"/><path d="M153 185v-19a38 38 0 0 1 76 0v19q0 12-12 12h-52q-12 0-12-12z"/></g>
+<g fill="#6948AA" stroke="#FFFFFF" stroke-width="5"><circle cx="128" cy="116" r="24"/><path d="M80 204v-13a48 48 0 0 1 96 0v13q0 13-13 13H93q-13 0-13-13z"/></g>
+<g id="sample-date" font-family="DejaVu Sans" text-anchor="middle" font-weight="bold">
+<text x="128" y="58" font-size="43" fill="#C73141">So</text>
+<text x="128" y="202" font-size="52" fill="#FFFFFF">29</text>
+</g></svg>
